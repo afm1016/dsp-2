@@ -1,4 +1,5 @@
 from dataclasses import field
+import math
 import flet as ft
 
 
@@ -153,7 +154,19 @@ class CalculatorApp(ft.Container):
                 self.new_operand = False
             else:
                 self.result.value = self.result.value + data
+        
+        # 三角関数の計算
+        elif data in ("sin", "cos", "tan"):
+            try:
+                num = float(self.result.value)
+                result = self.calculate_scientific(num, data)
+                self.result.value = format(result, ".12g")
+                self.new_operand = True
 
+            except (ValueError, OverflowError):
+                self.result.value = "Error"
+                self.reset()
+        
         elif data in ("+", "-", "*", "/"):
             self.result.value = self.calculate(
                 self.operand1, float(self.result.value), self.operator
@@ -191,6 +204,25 @@ class CalculatorApp(ft.Container):
             return int(num)
         else:
             return num
+
+    # 科学計算処理
+    def calculate_scientific(self, num, operator):
+        angle = math.radians(num)
+
+        if operator == "sin":
+            if num % 180 == 0:
+                return 0
+            return math.sin(angle)
+
+        elif operator == "cos":
+            if num % 180 == 90:
+                return 0
+            return math.cos(angle)
+
+        elif operator == "tan":
+            if num % 180 == 90:
+                raise ValueError
+            return math.tan(angle)
 
     def calculate(self, operand1, operand2, operator):
         if operator == "+":
