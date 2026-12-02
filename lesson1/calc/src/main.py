@@ -155,55 +155,18 @@ class CalculatorApp(ft.Container):
             else:
                 self.result.value = self.result.value + data
         
-        # 三角関数の計算
-        elif data in ("sin", "cos", "tan"):
+        # 科学計算
+        elif data in ("sin", "cos", "tan", "√x", "log", "ln", "x²", "eˣ"):
             try:
                 num = float(self.result.value)
                 result = self.calculate_scientific(num, data)
                 self.result.value = format(result, ".12g")
                 self.new_operand = True
 
-            except (ValueError, OverflowError):
+            except (ValueError, OverflowError) as error:
+                print(f"計算エラー: {error}")
                 self.result.value = "Error"
                 self.reset()
-        
-        elif data in ("+", "-", "*", "/"):
-            self.result.value = self.calculate(
-                self.operand1, float(self.result.value), self.operator
-            )
-            self.operator = data
-            if self.result.value == "Error":
-                self.operand1 = "0"
-            else:
-                self.operand1 = float(self.result.value)
-            self.new_operand = True
-
-        elif data in ("="):
-            self.result.value = self.calculate(
-                self.operand1, float(self.result.value), self.operator
-            )
-            self.reset()
-
-        elif data in ("%"):
-            self.result.value = float(self.result.value) / 100
-            self.reset()
-
-        elif data in ("+/-"):
-            if float(self.result.value) > 0:
-                self.result.value = "-" + str(self.result.value)
-
-            elif float(self.result.value) < 0:
-                self.result.value = str(
-                    self.format_number(abs(float(self.result.value)))
-                )
-
-        self.update()
-
-    def format_number(self, num):
-        if num % 1 == 0:
-            return int(num)
-        else:
-            return num
 
     # 科学計算処理
     def calculate_scientific(self, num, operator):
@@ -223,6 +186,20 @@ class CalculatorApp(ft.Container):
             if num % 180 == 90:
                 raise ValueError
             return math.tan(angle)
+        elif operator == "√x":
+            return math.sqrt(num)
+
+        elif operator == "log":
+            return math.log10(num)
+
+        elif operator == "ln":
+            return math.log(num)
+
+        elif operator == "x²":
+            return num ** 2
+
+        elif operator == "eˣ":
+            return math.exp(num)
 
     def calculate(self, operand1, operand2, operator):
         if operator == "+":
