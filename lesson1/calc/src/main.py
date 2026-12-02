@@ -1,5 +1,4 @@
 from dataclasses import field
-
 import flet as ft
 
 
@@ -25,6 +24,16 @@ class ExtraActionButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.BLUE_GREY_100
     color: ft.Colors = ft.Colors.BLACK
 
+# 科学計算用UI追加(字崩れ防止)
+@ft.control
+class ScientificButton(CalcButton):
+    bgcolor: ft.Colors = ft.Colors.BLUE_GREY_700
+    color: ft.Colors = ft.Colors.WHITE
+    style: ft.ButtonStyle = field(
+        default_factory=lambda: ft.ButtonStyle(
+            padding=ft.Padding.symmetric(horizontal=8)
+        )
+    )
 
 @ft.control
 class CalculatorApp(ft.Container):
@@ -35,13 +44,47 @@ class CalculatorApp(ft.Container):
         self.border_radius = ft.BorderRadius.all(20)
         self.padding = 20
         self.result = ft.Text(value="0", color=ft.Colors.WHITE, size=20)
-
+        # 科学計算用ボタンをscientific_panelにまとめる
+        self.scientific_panel = ft.Column(
+            visible=False,
+            controls=[
+                ft.Row(
+                    controls=[
+                        ScientificButton(content="sin", on_click=self.button_clicked),
+                        ScientificButton(content="cos", on_click=self.button_clicked),
+                        ScientificButton(content="tan", on_click=self.button_clicked),
+                        ScientificButton(content="√x", on_click=self.button_clicked),
+                    ]
+                ),
+                ft.Row(
+                    controls=[
+                        ScientificButton(content="log", on_click=self.button_clicked),
+                        ScientificButton(content="ln", on_click=self.button_clicked),
+                        ScientificButton(content="x²", on_click=self.button_clicked),
+                        ScientificButton(content="eˣ", on_click=self.button_clicked),
+                    ]
+                ),
+            ]
+        )
+        # モード切り替えボタンの定義
+        self.mode_button = ExtraActionButton(
+            content="科学計算",
+            on_click=self.toggle_mode,
+            expand=0,
+            height=30,
+        )
         self.content = ft.Column(
             controls=[
+                ft.Row(
+                    controls=[self.mode_button],
+                    alignment=ft.MainAxisAlignment.END,
+                ),
                 ft.Row(
                     controls=[self.result],
                     alignment=ft.MainAxisAlignment.END,
                 ),
+                # 科学計算ボタン追加
+                self.scientific_panel,
                 ft.Row(
                     controls=[
                         ExtraActionButton(content="AC", on_click=self.button_clicked),
@@ -86,6 +129,17 @@ class CalculatorApp(ft.Container):
             ]
         )
 
+    # モード切り替え処理
+    def toggle_mode(self, e):
+        self.scientific_panel.visible = not self.scientific_panel.visible
+
+        if self.scientific_panel.visible:
+            self.mode_button.content = "通常モードに戻る"
+        else:
+            self.mode_button.content = "科学計算"
+
+        self.update()
+    
     def button_clicked(self, e):
         data = e.control.content
         print(f"Button clicked with data = {data}")
