@@ -19,7 +19,6 @@ class ActionButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.ORANGE
     color: ft.Colors = ft.Colors.WHITE
 
-
 @ft.control
 class ExtraActionButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.BLUE_GREY_100
@@ -140,33 +139,97 @@ class CalculatorApp(ft.Container):
             self.mode_button.content = "科学計算"
 
         self.update()
-    
     def button_clicked(self, e):
         data = e.control.content
         print(f"Button clicked with data = {data}")
-        if self.result.value == "Error" or data == "AC":
+
+        # エラー状態からの復帰
+        if self.result.value == "Error":
             self.result.value = "0"
             self.reset()
 
+        # オールクリア
+        if data == "AC":
+            self.result.value = "0"
+            self.reset()
+
+        # 数字・小数点の入力
         elif data in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."):
             if self.result.value == "0" or self.new_operand:
-                self.result.value = data
+                if data == ".":
+                    self.result.value = "0."
+                else:
+                    self.result.value = data
+
                 self.new_operand = False
+
+            elif data == "." and "." in self.result.value:
+                pass
+
             else:
                 self.result.value = self.result.value + data
-        
+
         # 科学計算
         elif data in ("sin", "cos", "tan", "√x", "log", "ln", "x²", "eˣ"):
             try:
                 num = float(self.result.value)
                 result = self.calculate_scientific(num, data)
-                self.result.value = format(result, ".12g")
+                self.result.value = self.format_number(result)
                 self.new_operand = True
+
+                if self.result.value == "Error":
+                    self.reset()
 
             except (ValueError, OverflowError) as error:
                 print(f"計算エラー: {error}")
                 self.result.value = "Error"
                 self.reset()
+
+        # 四則演算
+        elif data in ("+", "-", "*", "/"):
+            self.result.value = self.calculate(
+                self.operand1, float(self.result.value), self.operator
+            )
+
+            if self.result.value == "Error":
+                self.reset()
+            else:
+                self.operand1 = float(self.result.value)
+                self.operator = data
+                self.new_operand = True
+
+        # 計算結果
+        elif data == "=":
+            self.result.value = self.calculate(
+                self.operand1, float(self.result.value), self.operator
+            )
+            self.reset()
+
+        # 百分率
+        elif data == "%":
+            self.result.value = self.format_number(
+                float(self.result.value) / 100
+            )
+            self.reset()
+
+        # 符号反転
+        elif data == "+/-":
+            if float(self.result.value) > 0:
+                self.result.value = "-" + str(self.result.value)
+
+            elif float(self.result.value) < 0:
+                self.result.value = self.format_number(
+                    abs(float(self.result.value))
+                )
+
+        self.update()
+
+    # 計算結果の表示形式を統一
+    def format_number(self, num):
+        if not math.isfinite(num):
+            return "Error"
+
+        return format(num, ".12g")
 
     # 科学計算処理
     def calculate_scientific(self, num, operator):
