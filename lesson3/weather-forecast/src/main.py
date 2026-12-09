@@ -10,26 +10,41 @@ def main(page: ft.Page):
     with open(weather_path, encoding="utf-8") as f:
         weather_codes = json.load(f)
 
-    # 天気アイコンと予報を表示
-    def weather_row(date, weather, weather_code):
+    # 天気予報をカード形式で表示
+    def weather_card(date, weather, weather_code):
         icon = weather_codes.get(weather_code, [""])[0]
 
-        controls = []
+        controls = [
+            ft.Text(
+                date[5:10].replace("-", "/"),
+                size=16,
+                weight=ft.FontWeight.BOLD
+            )
+        ]
 
         if icon and (weather_path.parent / "weather" / icon).is_file():
             controls.append(
                 ft.Image(
                     src=f"weather/{icon}",
-                    width=50,
-                    height=50
+                    width=75,
+                    height=75
                 )
             )
 
         controls.append(
-            ft.Text(f"{date[:10]}  {weather}", expand=True)
+            ft.Text(weather, text_align=ft.TextAlign.CENTER)
         )
 
-        return ft.Row(controls=controls)
+        return ft.Container(
+            content=ft.Column(
+                controls=controls,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER
+            ),
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+            border_radius=12,
+            padding=15,
+            col={"xs": 12, "sm": 6, "md": 4, "lg": 3}
+        )
     
     # 地域データの取得
     url = "https://www.jma.go.jp/bosai/common/const/area.json"
@@ -74,12 +89,22 @@ def main(page: ft.Page):
                 ft.Text(area["area"]["name"], size=20)
             )
 
+            cards = []
+
             for date, weather, weather_code in zip(
                 dates, area["weathers"], area["weatherCodes"]
             ):
-                forecast_view.controls.append(
-                    weather_row(date, weather, weather_code)
+                cards.append(
+                    weather_card(date, weather, weather_code)
                 )
+
+            forecast_view.controls.append(
+                ft.ResponsiveRow(
+                    controls=cards,
+                    spacing=10,
+                    run_spacing=10
+                )
+            )
 
         # 週間天気予報
         weekly_series = forecast_data[1]["timeSeries"][0]
@@ -95,6 +120,8 @@ def main(page: ft.Page):
                 ft.Text(area["area"]["name"], size=20)
             )
 
+            cards = []
+
             for date, weather_code in zip(
                 weekly_dates, area["weatherCodes"]
             ):
@@ -102,9 +129,18 @@ def main(page: ft.Page):
                     weather_code, ["", "", "", "不明"]
                 )[3]
 
-                forecast_view.controls.append(
-                    weather_row(date, weather, weather_code)
+                cards.append(
+                    weather_card(date, weather, weather_code)
                 )
+
+            forecast_view.controls.append(
+                ft.ResponsiveRow(
+                    controls=cards,
+                    spacing=10,
+                    run_spacing=10
+                )
+            )
+
 
         # 週間予報の最高・最低気温
         temp_series = forecast_data[1]["timeSeries"][1]
@@ -127,8 +163,16 @@ def main(page: ft.Page):
                 high = f"{high}℃" if high else "--"
 
                 forecast_view.controls.append(
-                    ft.Text(f"{date[:10]}  最低 {low} / 最高 {high}")
+                    ft.Row(
+                        controls=[
+                            ft.Text(date[:10], expand=True),
+                            ft.Text(f"最低 {low}", color=ft.Colors.BLUE_400),
+                            ft.Text(f"最高 {high}", color=ft.Colors.RED_400)
+                        ]
+                    )
                 )
+
+
         page.update()
     
     # 地域リストを格納するリスト
@@ -156,18 +200,42 @@ def main(page: ft.Page):
         )
     
     page.title = "天気予報アプリ"
+    page.padding = 15
+
     page.add(
-        ft.Text("天気予報", size=25),
+        ft.Container(
+            content=ft.Row(
+                controls=[
+                    ft.Icon(ft.Icons.WB_SUNNY, color=ft.Colors.AMBER),
+                    ft.Text(
+                        "天気予報",
+                        size=28,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.WHITE,
+                        expand=True
+                    ),
+                    ft.Text("Source:気象庁", color=ft.Colors.WHITE)
+                ]
+            ),
+            bgcolor=ft.Colors.BLUE_GREY_900,
+            border_radius=12,
+            padding=15
+        ),
         ft.Row(
             controls=[
-                ft.Column(
-                    controls=area_list,
-                    scroll=ft.ScrollMode.AUTO,
-                    width=250
+                ft.Container(
+                    content=ft.Column(
+                        controls=area_list,
+                        scroll=ft.ScrollMode.AUTO
+                    ),
+                    width=250,
+                    padding=10,
+                    border_radius=12,
+                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST
                 ),
-                ft.VerticalDivider(),
                 forecast_view
             ],
+            vertical_alignment=ft.CrossAxisAlignment.STRETCH,
             expand=True
         )
     )
