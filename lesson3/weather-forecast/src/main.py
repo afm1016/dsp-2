@@ -9,6 +9,27 @@ def main(page: ft.Page):
 
     with open(weather_path, encoding="utf-8") as f:
         weather_codes = json.load(f)
+
+    # 天気アイコンと予報を表示
+    def weather_row(date, weather, weather_code):
+        icon = weather_codes.get(weather_code, [""])[0]
+
+        controls = []
+
+        if icon and (weather_path.parent / "weather" / icon).is_file():
+            controls.append(
+                ft.Image(
+                    src=f"weather/{icon}",
+                    width=50,
+                    height=50
+                )
+            )
+
+        controls.append(
+            ft.Text(f"{date[:10]}  {weather}", expand=True)
+        )
+
+        return ft.Row(controls=controls)
     
     # 地域データの取得
     url = "https://www.jma.go.jp/bosai/common/const/area.json"
@@ -53,9 +74,11 @@ def main(page: ft.Page):
                 ft.Text(area["area"]["name"], size=20)
             )
 
-            for date, weather in zip(dates, area["weathers"]):
+            for date, weather, weather_code in zip(
+                dates, area["weathers"], area["weatherCodes"]
+            ):
                 forecast_view.controls.append(
-                    ft.Text(f"{date[:10]}  {weather}")
+                    weather_row(date, weather, weather_code)
                 )
 
         # 週間天気予報
@@ -80,9 +103,9 @@ def main(page: ft.Page):
                 )[3]
 
                 forecast_view.controls.append(
-                    ft.Text(f"{date[:10]}  {weather}")
+                    weather_row(date, weather, weather_code)
                 )
-                
+
         # 週間予報の最高・最低気温
         temp_series = forecast_data[1]["timeSeries"][1]
         temp_dates = temp_series["timeDefines"]
