@@ -1,7 +1,15 @@
 import flet as ft
 import requests
+import json
+from pathlib import Path
 
 def main(page: ft.Page):
+    # 天気コードの対応表を読み込む
+    weather_path = Path(__file__).parent / "assets" / "天気コード.json"
+
+    with open(weather_path, encoding="utf-8") as f:
+        weather_codes = json.load(f)
+    
     # 地域データの取得
     url = "https://www.jma.go.jp/bosai/common/const/area.json"
     area_data = requests.get(url, timeout=10).json()
@@ -50,6 +58,54 @@ def main(page: ft.Page):
                     ft.Text(f"{date[:10]}  {weather}")
                 )
 
+        # 週間天気予報
+        weekly_series = forecast_data[1]["timeSeries"][0]
+        weekly_dates = weekly_series["timeDefines"]
+
+        forecast_view.controls.append(ft.Divider())
+        forecast_view.controls.append(
+            ft.Text("週間天気予報", size=25)
+        )
+
+        for area in weekly_series["areas"]:
+            forecast_view.controls.append(
+                ft.Text(area["area"]["name"], size=20)
+            )
+
+            for date, weather_code in zip(
+                weekly_dates, area["weatherCodes"]
+            ):
+                weather = weather_codes.get(
+                    weather_code, ["", "", "", "不明"]
+                )[3]
+
+                forecast_view.controls.append(
+                    ft.Text(f"{date[:10]}  {weather}")
+                )
+                
+        # 週間予報の最高・最低気温
+        temp_series = forecast_data[1]["timeSeries"][1]
+        temp_dates = temp_series["timeDefines"]
+
+        forecast_view.controls.append(ft.Divider())
+        forecast_view.controls.append(
+            ft.Text("週間気温予報", size=25)
+        )
+
+        for area in temp_series["areas"]:
+            forecast_view.controls.append(
+                ft.Text(area["area"]["name"], size=20)
+            )
+
+            for date, low, high in zip(
+                temp_dates, area["tempsMin"], area["tempsMax"]
+            ):
+                low = f"{low}℃" if low else "--"
+                high = f"{high}℃" if high else "--"
+
+                forecast_view.controls.append(
+                    ft.Text(f"{date[:10]}  最低 {low} / 最高 {high}")
+                )
         page.update()
     
     # 地域リストを格納するリスト
