@@ -14,6 +14,12 @@ def main(page: ft.Page):
     for code, office in offices.items():
         print(code, office["name"])
 
+    # 天気予報の表示領域
+    forecast_view = ft.Column(
+        expand=True,
+        scroll=ft.ScrollMode.AUTO
+    )
+
     # 選択した地域の天気予報を取得
     def select_area(e):
         code = e.control.data
@@ -22,6 +28,29 @@ def main(page: ft.Page):
 
         print("選択した地域:", offices[code]["name"])
         print(forecast_data[0].keys())
+
+        # 短期予報から日付と天気を取得
+        weather_series = forecast_data[0]["timeSeries"][0]
+        dates = weather_series["timeDefines"]
+
+        # 前回の表示内容を消去
+        forecast_view.controls.clear()
+
+        forecast_view.controls.append(
+            ft.Text(offices[code]["name"], size=25)
+        )
+
+        for area in weather_series["areas"]:
+            forecast_view.controls.append(
+                ft.Text(area["area"]["name"], size=20)
+            )
+
+            for date, weather in zip(dates, area["weathers"]):
+                forecast_view.controls.append(
+                    ft.Text(f"{date[:10]}  {weather}")
+                )
+
+        page.update()
     
     # 地域リストを格納するリスト
     area_list = []
@@ -50,9 +79,16 @@ def main(page: ft.Page):
     page.title = "天気予報アプリ"
     page.add(
         ft.Text("天気予報", size=25),
-        ft.Column(
-            controls=area_list,
-            scroll=ft.ScrollMode.AUTO,
+        ft.Row(
+            controls=[
+                ft.Column(
+                    controls=area_list,
+                    scroll=ft.ScrollMode.AUTO,
+                    width=250
+                ),
+                ft.VerticalDivider(),
+                forecast_view
+            ],
             expand=True
         )
     )
