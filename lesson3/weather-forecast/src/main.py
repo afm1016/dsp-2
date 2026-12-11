@@ -112,10 +112,33 @@ def main(page: ft.Page):
         for center_tile in area_list:
             for office_tile in center_tile.controls:
                 office_tile.selected = (office_tile.data == code)
-        url = f"https://www.jma.go.jp/bosai/forecast/data/forecast/{code}.json"
-        forecast_data = requests.get(url, timeout=10).json()
+        # 予報データ取得先の例外処理
+        forecast_code = {
+            "014030": "014100",
+            "460040": "460100"
+        }.get(code, code)
 
+        url = f"https://www.jma.go.jp/bosai/forecast/data/forecast/{forecast_code}.json"
         print("選択した地域:", offices[code]["name"])
+        print("アクセス先:", url)
+
+        try:
+            response = requests.get(url, timeout=10)
+            print("HTTPステータス:", response.status_code)
+
+            response.raise_for_status()
+            forecast_data = response.json()
+
+        except requests.exceptions.RequestException as error:
+            print("データ取得エラー:", error)
+
+            forecast_view.controls.clear()
+            forecast_view.controls.append(
+                ft.Text("天気予報を取得できませんでした。")
+            )
+            page.update()
+            return
+
         print(forecast_data[0].keys())
 
         # 日付・地点ごとに気温を整理
@@ -185,6 +208,11 @@ def main(page: ft.Page):
         )
 
         for area in weather_series["areas"]:
+            if not any(
+                mapping["class10"] == area["area"]["code"]
+                for mapping in forecast_areas.get(code, [])
+            ):
+                continue
             forecast_view.controls.append(
                 ft.Text(area["area"]["name"], size=20)
             )
@@ -232,6 +260,11 @@ def main(page: ft.Page):
         )
 
         for area in weekly_series["areas"]:
+            if not any(
+                mapping["week"] == area["area"]["code"]
+                for mapping in weekly_areas.get(code, [])
+            ):
+                continue
             forecast_view.controls.append(
                 ft.Text(area["area"]["name"], size=20)
             )
